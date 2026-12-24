@@ -1,0 +1,19 @@
+# Private keys and certificates
+**/private.pem
+**/*private*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/certs/
+
+# Environment variables and secrets
+**/.env
+**/.env.*
+
+# Build output
+**/target/
+**/build/
+
+# IDE
+.idea/
+*.iml
