@@ -3,6 +3,7 @@
   <component name="ProjectModuleManager">
     <modules>
       <module fileurl="file://$PROJECT_DIR$/.idea/hunger-saviour-project.iml" filepath="$PROJECT_DIR$/.idea/hunger-saviour-project.iml" />
+      <module fileurl="file://$PROJECT_DIR$/hunger-saviour-portal-api/payment-service/payment-service.iml" filepath="$PROJECT_DIR$/hunger-saviour-portal-api/payment-service/payment-service.iml" />
     </modules>
   </component>
 </project>
