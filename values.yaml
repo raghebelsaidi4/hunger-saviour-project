@@ -1,0 +1,36 @@
+imageTag: "1"
+memoryRequest: 256Mi
+memoryLimit: 640Mi
+
+# env: plain values. passwordEnv: variable filled from the db-secret Secret.
+services:
+  registry-service:
+    port: 8761
+  api-gateway:
+    port: 8765
+    public: true
+  user-service:
+    port: 6060
+    passwordEnv: USER_DB_PASSWORD
+    rsaKeys: true
+    env:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/users?createDatabaseIfNotExist=true
+      RSA_PUBLIC_KEY: file:/keys/public.pem
+      RSA_PRIVATE_KEY: file:/keys/private.pem
+  restaurant-service:
+    port: 9090
+    passwordEnv: RESTAURANT_DB_PASSWORD
+    env:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/restaurants?createDatabaseIfNotExist=true
+  order-service:
+    port: 9092
+    env:
+      SPRING_DATA_MONGODB_URI: mongodb://mongodb:27017/orders
+      SPRING_KAFKA_CONSUMER_BOOTSTRAPSERVERS: kafka:9092
+  payment-service:
+    port: 9091
+    passwordEnv: PAYMENT_DB_PASSWORD
+    env:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/payments?createDatabaseIfNotExist=true
+      SPRING_KAFKA_PRODUCER_BOOTSTRAPSERVERS: kafka:9092
+      RESTAURANT_SERVICE_URL: http://restaurant-service:9090

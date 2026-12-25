@@ -1,0 +1,78 @@
+{{- range $name, $svc := .Values.services }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ $name }}
+  template:
+    metadata:
+      labels:
+        app: {{ $name }}
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: {{ $name }}
+          image: "hunger/{{ $name }}:{{ $.Values.imageTag }}"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: {{ $svc.port }}
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: "-XX:MaxRAMPercentage=60"
+            {{- if ne $name "registry-service" }}
+            - name: EUREKA_CLIENT_SERVICEURL_DEFAULTZONE
+              value: http://registry-service:8761/eureka/
+            - name: EUREKA_INSTANCE_PREFERIPADDRESS
+              value: "true"
+            {{- end }}
+            {{- range $key, $value := $svc.env }}
+            - name: {{ $key }}
+              value: {{ $value | quote }}
+            {{- end }}
+            {{- if $svc.passwordEnv }}
+            - name: {{ $svc.passwordEnv }}
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: password
+            {{- end }}
+          resources:
+            requests:
+              memory: {{ $.Values.memoryRequest }}
+            limits:
+              memory: {{ $.Values.memoryLimit }}
+          readinessProbe:
+            tcpSocket:
+              port: {{ $svc.port }}
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          {{- if $svc.rsaKeys }}
+          volumeMounts:
+            - name: keys
+              mountPath: /keys
+              readOnly: true
+      volumes:
+        - name: keys
+          secret:
+            secretName: rsa-keys
+          {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+spec:
+  {{- if $svc.public }}
+  type: LoadBalancer
+  {{- end }}
+  selector:
+    app: {{ $name }}
+  ports:
+    - port: {{ $svc.port }}
+      targetPort: {{ $svc.port }}
+{{- end }}

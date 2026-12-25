@@ -1,0 +1,337 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: registry-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: registry-service
+  template:
+    metadata:
+      labels:
+        app: registry-service
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: registry-service
+          image: hunger/registry-service:1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8761
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: -XX:MaxRAMPercentage=60
+          resources:
+            requests:
+              memory: 256Mi
+            limits:
+              memory: 640Mi
+          readinessProbe:
+            tcpSocket:
+              port: 8761
+            initialDelaySeconds: 20
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: registry-service
+spec:
+  selector:
+    app: registry-service
+  ports:
+    - port: 8761
+      targetPort: 8761
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-gateway
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api-gateway
+  template:
+    metadata:
+      labels:
+        app: api-gateway
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: api-gateway
+          image: hunger/api-gateway:1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8765
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: -XX:MaxRAMPercentage=60
+            - name: EUREKA_CLIENT_SERVICEURL_DEFAULTZONE
+              value: http://registry-service:8761/eureka/
+            - name: EUREKA_INSTANCE_PREFERIPADDRESS
+              value: 'true'
+          resources:
+            requests:
+              memory: 256Mi
+            limits:
+              memory: 640Mi
+          readinessProbe:
+            tcpSocket:
+              port: 8765
+            initialDelaySeconds: 20
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-gateway
+spec:
+  selector:
+    app: api-gateway
+  ports:
+    - port: 8765
+      targetPort: 8765
+  type: LoadBalancer
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: user-service
+  template:
+    metadata:
+      labels:
+        app: user-service
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: user-service
+          image: hunger/user-service:1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 6060
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: -XX:MaxRAMPercentage=60
+            - name: EUREKA_CLIENT_SERVICEURL_DEFAULTZONE
+              value: http://registry-service:8761/eureka/
+            - name: EUREKA_INSTANCE_PREFERIPADDRESS
+              value: 'true'
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:mysql://mysql:3306/users?createDatabaseIfNotExist=true
+            - name: USER_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: password
+            - name: RSA_PUBLIC_KEY
+              value: file:/keys/public.pem
+            - name: RSA_PRIVATE_KEY
+              value: file:/keys/private.pem
+          resources:
+            requests:
+              memory: 256Mi
+            limits:
+              memory: 640Mi
+          readinessProbe:
+            tcpSocket:
+              port: 6060
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          volumeMounts:
+            - name: keys
+              mountPath: /keys
+              readOnly: true
+      volumes:
+        - name: keys
+          secret:
+            secretName: rsa-keys
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-service
+spec:
+  selector:
+    app: user-service
+  ports:
+    - port: 6060
+      targetPort: 6060
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: restaurant-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: restaurant-service
+  template:
+    metadata:
+      labels:
+        app: restaurant-service
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: restaurant-service
+          image: hunger/restaurant-service:1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 9090
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: -XX:MaxRAMPercentage=60
+            - name: EUREKA_CLIENT_SERVICEURL_DEFAULTZONE
+              value: http://registry-service:8761/eureka/
+            - name: EUREKA_INSTANCE_PREFERIPADDRESS
+              value: 'true'
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:mysql://mysql:3306/restaurants?createDatabaseIfNotExist=true
+            - name: RESTAURANT_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: password
+          resources:
+            requests:
+              memory: 256Mi
+            limits:
+              memory: 640Mi
+          readinessProbe:
+            tcpSocket:
+              port: 9090
+            initialDelaySeconds: 20
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: restaurant-service
+spec:
+  selector:
+    app: restaurant-service
+  ports:
+    - port: 9090
+      targetPort: 9090
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: order-service
+  template:
+    metadata:
+      labels:
+        app: order-service
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: order-service
+          image: hunger/order-service:1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 9092
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: -XX:MaxRAMPercentage=60
+            - name: EUREKA_CLIENT_SERVICEURL_DEFAULTZONE
+              value: http://registry-service:8761/eureka/
+            - name: EUREKA_INSTANCE_PREFERIPADDRESS
+              value: 'true'
+            - name: SPRING_DATA_MONGODB_URI
+              value: mongodb://mongodb:27017/orders
+            - name: SPRING_KAFKA_CONSUMER_BOOTSTRAPSERVERS
+              value: kafka:9092
+          resources:
+            requests:
+              memory: 256Mi
+            limits:
+              memory: 640Mi
+          readinessProbe:
+            tcpSocket:
+              port: 9092
+            initialDelaySeconds: 20
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: order-service
+spec:
+  selector:
+    app: order-service
+  ports:
+    - port: 9092
+      targetPort: 9092
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payment-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: payment-service
+  template:
+    metadata:
+      labels:
+        app: payment-service
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: payment-service
+          image: hunger/payment-service:1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 9091
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: -XX:MaxRAMPercentage=60
+            - name: EUREKA_CLIENT_SERVICEURL_DEFAULTZONE
+              value: http://registry-service:8761/eureka/
+            - name: EUREKA_INSTANCE_PREFERIPADDRESS
+              value: 'true'
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:mysql://mysql:3306/payments?createDatabaseIfNotExist=true
+            - name: PAYMENT_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: password
+            - name: SPRING_KAFKA_PRODUCER_BOOTSTRAPSERVERS
+              value: kafka:9092
+            - name: RESTAURANT_SERVICE_URL
+              value: http://restaurant-service:9090
+          resources:
+            requests:
+              memory: 256Mi
+            limits:
+              memory: 640Mi
+          readinessProbe:
+            tcpSocket:
+              port: 9091
+            initialDelaySeconds: 20
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: payment-service
+spec:
+  selector:
+    app: payment-service
+  ports:
+    - port: 9091
+      targetPort: 9091
