@@ -107,6 +107,7 @@ export class CartComponent implements OnInit {
         .post('http://localhost:8765/payments', orderData)
         .subscribe({
           next: (v) => console.log('Payment Done Successfully'),
+          error: () => alert('Payment failed, your cart was not cleared'),
         });
       this.cartItems = [];
       this.cartService.clearCart();

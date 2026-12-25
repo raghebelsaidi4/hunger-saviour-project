@@ -4,48 +4,44 @@ import {
   HttpHandler,
   HttpEvent,
   HttpInterceptor,
-  HttpResponse
+  HttpResponse,
 } from '@angular/common/http';
-import { Observable, catchError, map, of } from 'rxjs';
+import { Observable, catchError, map, of, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
 import { Router } from '@angular/router';
 
 @Injectable()
 export class AuthInterceptor implements HttpInterceptor {
+  constructor(
+    private authService: AuthService,
+    private router: Router,
+  ) {}
 
-  constructor(private authService: AuthService, private router: Router) {}
-
-  intercept(request: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<any>> {
-    console.log("Interceptor called");
+  intercept(
+    request: HttpRequest<unknown>,
+    next: HttpHandler,
+  ): Observable<HttpEvent<any>> {
     const token = this.authService.getToken();
-    if(token){
+    const isAuthRequest = request.url.includes('/users/');
 
-      const cloned = request.clone({
-        setHeaders: {
-          Authorization: `Bearer ${token}`
-        }
-      });
-    return next.handle(cloned).pipe(map<HttpEvent<any>, any>((evt: HttpEvent<any>) => {
-      if (evt instanceof HttpResponse) {
-        
-      }
-      return evt;
-    }))
-    .pipe(catchError(err => {
-      this.router.navigate(['/auth/service-unavailable']);
-      return of(err)
-    }));
-    }else{
-      return next.handle(request).pipe(catchError(err => {
-        if(err.status === 401){
-          this.authService.errorMessageSubject.next('Invalid Credentials');
-          console.log("Invalid Credentials");
-        }else{
-          console.log("Error Interceptor");
+    const outgoing =
+      token && !isAuthRequest
+        ? request.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
+        : request;
+
+    return next.handle(outgoing).pipe(
+      catchError((err) => {
+        if (err.status === 401) {
+          if (isAuthRequest) {
+            this.authService.errorMessageSubject.next('Invalid Credentials');
+          } else {
+            this.authService.logout(); // token expired or invalid
+          }
+        } else if (err.status === 0 || err.status === 503) {
           this.router.navigate(['/auth/service-unavailable']);
         }
-        return of(err)
-      }));
-    }
+        return throwError(() => err);
+      }),
+    );
   }
 }
