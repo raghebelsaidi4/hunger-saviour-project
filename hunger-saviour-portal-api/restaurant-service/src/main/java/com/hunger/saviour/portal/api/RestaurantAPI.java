@@ -29,11 +29,9 @@ import java.util.List;
 public class RestaurantAPI {
 
     private final RestaurantService restaurantService;
-
     private final ObjectMapper objectMapper;
-
-    private RestaurantRepository restaurantRepository;
-    private ResourceLoader resourceLoader;
+    private final RestaurantRepository restaurantRepository;
+    private final ResourceLoader resourceLoader;
 
     @PostMapping
     public ResponseEntity<RestaurantDTO> createRestaurant(@Valid @RequestBody RestaurantDTO restaurantDTO){

@@ -12,22 +12,29 @@ import java.util.List;
 @NoArgsConstructor
 @Builder
 public class Restaurant {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "restaurant_id")
     private Integer restaurantId;
+
     @Column(name = "restaurant_name")
     private String restaurantName;
+
     @Column(name = "rating")
     private String rating;
+
     @Column(name = "restaurant_image_url")
     private String imageUrl;
+
     @Column(name = "location")
     private String location;
+
     @ElementCollection
     @CollectionTable(name = "restaurant_entity_menu_types", joinColumns = @JoinColumn(name = "restaurant_id"))
     @Column(name = "menu_type")
     private List<String> menuTypes;
+
     @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @JoinColumn(name = "restaurant_id")
     private List<RestaurantMenu> menus;
