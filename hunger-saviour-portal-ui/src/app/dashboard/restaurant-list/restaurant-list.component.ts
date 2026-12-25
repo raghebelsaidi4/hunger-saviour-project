@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
-import { RESTAURANTS } from '../../../db/restaurants';
-
+// import { RESTAURANTS } from '../../../db/restaurants';
+import { Restaurant } from '../../model/Restaurant';
 import { Router } from '@angular/router';
 import { trigger, transition, style, animate } from '@angular/animations';
 import { HttpClient } from '@angular/common/http';
@@ -27,14 +27,18 @@ import { HttpClient } from '@angular/common/http';
     ]),
   ],
 })
-export class RestaurantListComponent implements OnInit{
+export class RestaurantListComponent implements OnInit {
 
-    restaurants = RESTAURANTS;  // Do a http call to get all restaurants from Backend database
+  restaurants: Restaurant[] = [];
 
-    constructor(private router: Router){
-    }
+  constructor(private router: Router, private httpClient: HttpClient) {}
 
-    ngOnInit(): void {
-      // Make an API call to get all restaurants....
-    }
+  ngOnInit(): void {
+    this.httpClient
+      .get<{ content: Restaurant[] }>('http://localhost:8765/restaurants/0/50')
+      .subscribe({
+        next: page => this.restaurants = page.content,
+        error: err => console.error('Failed to load restaurants', err)
+      });
+  }
 }
