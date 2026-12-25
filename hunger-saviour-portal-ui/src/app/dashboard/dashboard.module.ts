@@ -8,6 +8,7 @@ import { RestaurantListComponent } from './restaurant-list/restaurant-list.compo
 import { RestaurantComponent } from './restaurant/restaurant.component';
 import { RestaurantMenuComponent } from './restaurant/restaurant-menu/restaurant-menu.component';
 import { CartComponent } from './cart/cart.component';
+import { OrdersComponent } from './orders/orders.component';
 
 
 @NgModule({
@@ -16,7 +17,8 @@ import { CartComponent } from './cart/cart.component';
     RestaurantListComponent,
     RestaurantComponent,
     RestaurantMenuComponent,
-    CartComponent
+    CartComponent,
+    OrdersComponent
   ],
   imports: [
     CommonModule,

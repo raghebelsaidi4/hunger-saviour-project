@@ -5,6 +5,7 @@ import { RestaurantListComponent } from './restaurant-list/restaurant-list.compo
 import { restaurantResolver } from './restaurant/restaurant.resolver';
 import { RestaurantMenuComponent } from './restaurant/restaurant-menu/restaurant-menu.component';
 import { CartComponent } from './cart/cart.component';
+import { OrdersComponent } from './orders/orders.component';
 
 const routes: Routes = [
   {
@@ -30,7 +31,11 @@ const routes: Routes = [
         path: '',
         redirectTo: 'restaurants',
         pathMatch: 'full'
-      }
+      },
+      {
+        path: 'orders',
+        component: OrdersComponent
+      },
     ]
   }
 ];
