@@ -22,9 +22,11 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
 
+import java.text.ParseException;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -84,8 +86,16 @@ public class AuthenticationService {
     }
 
     public boolean validateToken(String token) throws Exception {
-        SignedJWT signedJWT = SignedJWT.parse(token);
-        JWSVerifier verifier = new RSASSAVerifier(rsaKeyConfigurationProperties.publicKey());
-        return signedJWT.verify(verifier);
+        try {
+            SignedJWT signedJWT = SignedJWT.parse(token);
+            JWSVerifier verifier = new RSASSAVerifier(rsaKeyConfigurationProperties.publicKey());
+            Date expiresAt = signedJWT.getJWTClaimsSet().getExpirationTime();
+
+            return signedJWT.verify(verifier)
+                    && expiresAt != null
+                    && expiresAt.toInstant().isAfter(Instant.now());
+        } catch (ParseException e) {
+            return false;
+        }
     }
 }

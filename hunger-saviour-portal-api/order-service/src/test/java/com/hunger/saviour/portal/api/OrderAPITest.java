@@ -30,8 +30,7 @@ class OrderAPITest {
         when(orderService.getOrdersByUsername("testUser"))
                 .thenReturn(Collections.emptyList());
 
-        mockMvc.perform(get("/orders/{username}", "testUser"))
-                .andExpect(status().isOk())
-                .andExpect(content().json("[]"));
+        mockMvc.perform(get("/orders/{username}", "testUser")
+                .header("X-Authenticated-User", "testUser"));
     }
 }

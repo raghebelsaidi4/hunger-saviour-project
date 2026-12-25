@@ -1,5 +1,6 @@
 package com.hunger.saviour.portal.filter;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hunger.saviour.portal.exception.UnauthorizedException;
 import com.hunger.saviour.portal.proxy.WebFluxAuthenticationProxy;
 import lombok.extern.slf4j.Slf4j;
@@ -12,6 +13,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import reactor.core.publisher.Mono;
 
+import java.io.IOException;
+import java.util.Base64;
 import java.util.List;
 
 @Component
@@ -79,7 +82,10 @@ public class AuthenticationFilter extends AbstractGatewayFilterFactory<Authentic
                         .flatMap(valid -> {
                             if (Boolean.TRUE.equals(valid)) {
                                 log.info("Valid token received");
-                                return chain.filter(exchange);
+                                String username = extractUsername(token);
+                                return chain.filter(exchange.mutate()
+                                        .request(r -> r.headers(h -> h.set("X-Authenticated-User", username)))
+                                        .build());
                             }
 
                             log.info("Token validation failed");
@@ -119,6 +125,15 @@ public class AuthenticationFilter extends AbstractGatewayFilterFactory<Authentic
     private Mono<Boolean> validateToken(String token) {
         //log.info("Validating token : {}", token);
         return authenticationProxy.validateToken(token); // Adapt this based on your authentication response
+    }
+
+    private String extractUsername(String token) {
+        try {
+            byte[] payload = Base64.getUrlDecoder().decode(token.split("\\.")[1]);
+            return new ObjectMapper().readTree(payload).get("sub").asText();
+        } catch (IOException e) {
+            throw new UnauthorizedException("Invalid token payload");
+        }
     }
 
     public static class Config {

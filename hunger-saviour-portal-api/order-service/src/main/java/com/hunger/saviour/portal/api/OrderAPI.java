@@ -6,7 +6,9 @@ import com.hunger.saviour.portal.entity.Order;
 import com.hunger.saviour.portal.service.OrderService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -19,9 +21,13 @@ public class OrderAPI {
     private final OrderService orderService;
 
     @GetMapping("/{username}")
-    public List<OrderDTO> getOrdersByUsername(@PathVariable String username) {
+    public List<OrderDTO> getOrdersByUsername(
+            @PathVariable String username,
+            @RequestHeader("X-Authenticated-User") String authenticatedUser) {
 
-        log.info("Fetching orders for username: {}", username);
+        if (!username.equals(authenticatedUser)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
 
         return orderService.getOrdersByUsername(username)
                 .stream()
