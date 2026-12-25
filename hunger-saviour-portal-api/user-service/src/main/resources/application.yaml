@@ -16,8 +16,8 @@ spring:
   application:
     name: user-service
 rsa:
-  public-key: file:D:/HUNGER-SAVIOUR-local-secrets/public.pem
-  private-key: file:D:/HUNGER-SAVIOUR-local-secrets/private.pem
+  public-key: ${RSA_PUBLIC_KEY:file:${user.home}/hunger-saviour-secrets/public.pem}
+  private-key: ${RSA_PRIVATE_KEY:file:${user.home}/hunger-saviour-secrets/private.pem}
 
 logging:
   level:
