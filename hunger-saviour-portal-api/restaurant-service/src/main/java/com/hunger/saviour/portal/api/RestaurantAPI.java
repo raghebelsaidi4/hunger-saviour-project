@@ -29,42 +29,41 @@ import java.util.List;
 public class RestaurantAPI {
 
     private final RestaurantService restaurantService;
-    private final ObjectMapper objectMapper;
+    //private final ObjectMapper objectMapper;
     private final RestaurantRepository restaurantRepository;
-    private final ResourceLoader resourceLoader;
+    //private final ResourceLoader resourceLoader;
 
     @PostMapping
-    public ResponseEntity<RestaurantDTO> createRestaurant(@Valid @RequestBody RestaurantDTO restaurantDTO){
+    public ResponseEntity<RestaurantDTO> createRestaurant(@Valid @RequestBody RestaurantDTO restaurantDTO) {
         RestaurantDTO restaurant = this.restaurantService.createRestaurant(restaurantDTO);
-        return new ResponseEntity<RestaurantDTO>(restaurant,HttpStatus.CREATED);
+        return new ResponseEntity<RestaurantDTO>(restaurant, HttpStatus.CREATED);
     }
 
     @GetMapping("/{restaurantId}")
-    public RestaurantDTO getRestaurantById(@PathVariable Integer restaurantId){
+    public RestaurantDTO getRestaurantById(@PathVariable Integer restaurantId) {
         return this.restaurantService.getRestaurantById(restaurantId);
     }
 
-    @GetMapping
-    public String test() throws IOException {
-        Resource resource = resourceLoader.getResource("classpath:" + "rest.json");
-        try (InputStreamReader reader = new InputStreamReader(resource.getInputStream(), StandardCharsets.UTF_8)) {
-            String j = FileCopyUtils.copyToString(reader);
-            List<Restaurant> restaurantEntities = objectMapper.readValue(j
-                    , new TypeReference<List<Restaurant>>() {}
-            );
-            this.restaurantRepository.saveAll(restaurantEntities);
-        }
-        return "Records inserted";
-    }
+//    @GetMapping
+//    public String test() throws IOException {
+//        Resource resource = resourceLoader.getResource("classpath:" + "rest.json");
+//        try (InputStreamReader reader = new InputStreamReader(resource.getInputStream(), StandardCharsets.UTF_8)) {
+//            String j = FileCopyUtils.copyToString(reader);
+//            List<Restaurant> restaurantEntities = objectMapper.readValue(j
+//                    , new TypeReference<List<Restaurant>>() {}
+//            );
+//            this.restaurantRepository.saveAll(restaurantEntities);
+//        }
+//        return "Records inserted";
+//    }
 
-    @GetMapping("/test/hi")
-    public String another(){
-        return "Hi accessed";
-    }
+//    @GetMapping("/test/hi")
+//    public String another(){
+//        return "Hi accessed";
+//    }
 
     @GetMapping("/{offset}/{pagesize}")
-    public ResponseEntity<Page<RestaurantDTO>> getRestaurants(@PathVariable int offset, @PathVariable int pagesize){
+    public ResponseEntity<Page<RestaurantDTO>> getRestaurants(@PathVariable int offset, @PathVariable int pagesize) {
         return ResponseEntity.ok(restaurantService.getRestaurants(offset, pagesize));
     }
-
 }
