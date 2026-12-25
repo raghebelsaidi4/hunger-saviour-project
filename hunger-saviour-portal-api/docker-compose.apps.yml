@@ -1,0 +1,75 @@
+services:
+  registry-service:
+    build:
+      context: ./hunger-saviour-portal-api
+      args:
+        SERVICE: registry-service
+    restart: on-failure
+    ports:
+      - "8761:8761"
+
+  api-gateway:
+    build:
+      context: ./hunger-saviour-portal-api
+      args:
+        SERVICE: api-gateway
+    restart: on-failure
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://registry-service:8761/eureka/
+      EUREKA_INSTANCE_PREFERIPADDRESS: "true"
+    ports:
+      - "8765:8765"
+
+  user-service:
+    build:
+      context: ./hunger-saviour-portal-api
+      args:
+        SERVICE: user-service
+    restart: on-failure
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://registry-service:8761/eureka/
+      EUREKA_INSTANCE_PREFERIPADDRESS: "true"
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/users?createDatabaseIfNotExist=true
+      USER_DB_PASSWORD: root
+      RSA_PUBLIC_KEY: file:/keys/public.pem
+      RSA_PRIVATE_KEY: file:/keys/private.pem
+    volumes:
+      - ${USERPROFILE}/hunger-saviour-secrets:/keys:ro
+
+  restaurant-service:
+    build:
+      context: ./hunger-saviour-portal-api
+      args:
+        SERVICE: restaurant-service
+    restart: on-failure
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://registry-service:8761/eureka/
+      EUREKA_INSTANCE_PREFERIPADDRESS: "true"
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/restaurants?createDatabaseIfNotExist=true
+      RESTAURANT_DB_PASSWORD: root
+
+  order-service:
+    build:
+      context: ./hunger-saviour-portal-api
+      args:
+        SERVICE: order-service
+    restart: on-failure
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://registry-service:8761/eureka/
+      EUREKA_INSTANCE_PREFERIPADDRESS: "true"
+      SPRING_DATA_MONGODB_URI: mongodb://mongodb:27017/orders
+      SPRING_KAFKA_CONSUMER_BOOTSTRAPSERVERS: kafka:9092
+
+  payment-service:
+    build:
+      context: ./hunger-saviour-portal-api
+      args:
+        SERVICE: payment-service
+    restart: on-failure
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://registry-service:8761/eureka/
+      EUREKA_INSTANCE_PREFERIPADDRESS: "true"
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/payments?createDatabaseIfNotExist=true
+      PAYMENT_DB_PASSWORD: root
+      SPRING_KAFKA_PRODUCER_BOOTSTRAPSERVERS: kafka:9092
+      RESTAURANT_SERVICE_URL: http://restaurant-service:9090
